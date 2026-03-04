@@ -1,0 +1,87 @@
+# Changelog
+
+## 0.3.0 - 2026-03-03
+
+### Added
+- Release workflow for tagged builds:
+  - quality and smoke gates
+  - wheel/sdist build
+  - GitHub Release artifact upload
+- Release checklist doc: `docs/RELEASE.md`.
+- Make targets for release hygiene:
+  - `venv`
+  - `install`
+  - `dist`
+  - `release-smoke`
+
+### Changed
+- CLI is now JSON-only; human mode has been removed.
+- Canonical and supported CLI invocation path is now `loom`.
+- `Makefile` now resolves Python deterministically:
+  - `.venv/bin/python` first, then `python3`.
+- CI now runs four jobs:
+  - `quality`
+  - `source-smoke`
+  - `dist-build`
+  - `dist-smoke`
+- Project version bumped to `0.3.0`.
+
+### Removed
+- `--human` CLI flag and rendering path.
+- `python -m loom.cli` from documented public workflows.
+
+## 0.2.1 - 2026-03-03
+
+### Added
+- Machine-first CLI output contract:
+  - JSON is now default output mode.
+  - optional `--human` mode for readable output.
+  - stable envelope with `schema_version`.
+- New CLI command: `validate`
+  - dry-run patch validation
+  - optional `--typecheck` for semantic validation of patched program
+- Stable CLI error taxonomy and patch error code passthrough.
+- `Makefile` workflow targets:
+  - `test`, `lint`, `coverage`, `check`, `smoke`
+- CI quality gates now enforce:
+  - Ruff lint
+  - coverage threshold
+  - tests
+  - CLI smoke flow
+- New CLI contract documentation in `docs/CLI_SPEC.md`.
+
+### Changed
+- `compile --emit llvm-ir` output is normalized for deterministic automation consumption.
+- Patch issues now include stable error code metadata.
+- Project version bumped to `0.2.1`.
+
+### Removed
+- No new legacy pathways or compatibility adapters were introduced.
+
+## 0.2.0 - 2026-03-03
+
+### Added
+- Strict parser/type-checker semantics for explicit forms and valid types.
+- Mandatory all-path return checking and unreachable-code rejection.
+- Lexical block scopes with shadowing prohibition.
+- Structured JSON patch system:
+  - `PatchDocument`, `PatchOperation`, `PatchResult`
+  - ops: `replace`, `delete`, `insert_before`, `insert_after`
+  - statement + expression replacement traversal
+  - target-kind validation and optional `expected_hash` guard
+- CLI entrypoint `loom` with commands:
+  - `check`
+  - `run`
+  - `compile --emit llvm-ir|none`
+  - `patch`
+- Packaging metadata in `pyproject.toml`.
+- CI workflow for tests + CLI smoke checks.
+- Documentation for language spec, patch spec, and migration.
+
+### Changed
+- Codegen now errors on return fallthrough (no implicit default return insertion).
+- Test suite expanded to cover parser/type/check/codegen/patch/CLI behaviors.
+
+### Removed
+- Legacy patch API (`Patch`, `apply_patches`) and backward compatibility path.
+- Ambiguous atom-shorthand expression parsing.

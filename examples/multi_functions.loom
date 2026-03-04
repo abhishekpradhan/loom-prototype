@@ -1,0 +1,16 @@
+(
+  (fn @1 add ((@2 a i64) (@3 b i64)) i64
+    (block @4
+      (ret @5 (add_i64 @6 (var @7 a i64) (var @8 b i64)))
+    )
+  )
+  (fn @10 max ((@11 a i64) (@12 b i64)) i64
+    (block @13
+      (if @14
+        (lt_i64 @15 (var @16 a i64) (var @17 b i64))
+        (block @18 (ret @19 (var @20 b i64)))
+        (block @21 (ret @22 (var @23 a i64)))
+      )
+    )
+  )
+)

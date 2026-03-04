@@ -1,0 +1,47 @@
+[build-system]
+requires = ["setuptools>=68", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "loom-prototype"
+version = "0.3.0"
+description = "Loom: an AST-first, strongly typed language prototype for LLM-oriented codegen and patching"
+readme = "README.md"
+requires-python = ">=3.13,<3.14"
+dependencies = [
+  "llvmlite==0.46.0",
+]
+
+[project.optional-dependencies]
+dev = [
+  "build>=1.2.0",
+  "coverage>=7.10.0",
+  "ruff>=0.12.0",
+]
+
+[project.scripts]
+loom = "loom.cli:main"
+
+[tool.setuptools.packages.find]
+include = ["loom*"]
+
+[tool.ruff]
+line-length = 120
+target-version = "py313"
+
+[tool.ruff.lint]
+select = ["E", "F"]
+ignore = ["E501"]
+
+[tool.coverage.run]
+source = ["loom"]
+branch = false
+
+[tool.coverage.report]
+fail_under = 85
+show_missing = true
+omit = [
+  "loom/__main__.py",
+  "loom/codegen.py",
+  "loom/tests/*",
+]

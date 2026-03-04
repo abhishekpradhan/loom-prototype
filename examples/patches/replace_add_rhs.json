@@ -1,0 +1,11 @@
+{
+  "version": "1",
+  "operations": [
+    {
+      "op": "replace",
+      "target_id": 8,
+      "target_kind": "expression",
+      "fragment": "(const @8 i64 100)"
+    }
+  ]
+}
