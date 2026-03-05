@@ -96,6 +96,87 @@ class PatchTests(unittest.TestCase):
         with self.assertRaises(type_checker.TypeCheckError):
             type_checker.check_program(result.program)
 
+    def test_insert_position_offsets_within_block(self) -> None:
+        program = self._base_program()
+        doc = patch.patch_document_from_dict(
+            {
+                "version": "1",
+                "operations": [
+                    {
+                        "op": "insert_after",
+                        "target_id": 40,
+                        "target_kind": "statement",
+                        "position": 1,
+                        "fragment": "(set @70 tmp (const @71 i64 5))",
+                    },
+                    {
+                        "op": "insert_before",
+                        "target_id": 5,
+                        "target_kind": "statement",
+                        "position": 1,
+                        "fragment": "(set @72 tmp (const @73 i64 6))",
+                    },
+                ],
+            }
+        )
+
+        result = patch.apply_patch_document(program, doc)
+        self.assertEqual(result.applied_ops, 2)
+        body = result.program[0].body.statements
+        self.assertEqual([stmt.id for stmt in body], [72, 40, 5, 70])
+
+    def test_position_restrictions(self) -> None:
+        with self.assertRaises(patch.PatchError) as replace_ctx:
+            patch.patch_document_from_dict(
+                {
+                    "version": "1",
+                    "operations": [
+                        {
+                            "op": "replace",
+                            "target_id": 5,
+                            "target_kind": "statement",
+                            "position": 0,
+                            "fragment": "(ret @5 (const @8 i64 0))",
+                        }
+                    ],
+                }
+            )
+        self.assertEqual(replace_ctx.exception.code, "PATCH_SCHEMA_ERROR")
+
+        with self.assertRaises(patch.PatchError) as expr_ctx:
+            patch.patch_document_from_dict(
+                {
+                    "version": "1",
+                    "operations": [
+                        {
+                            "op": "replace",
+                            "target_id": 8,
+                            "target_kind": "expression",
+                            "position": 1,
+                            "fragment": "(const @8 i64 5)",
+                        }
+                    ],
+                }
+            )
+        self.assertEqual(expr_ctx.exception.code, "PATCH_SCHEMA_ERROR")
+
+        with self.assertRaises(patch.PatchError) as negative_ctx:
+            patch.patch_document_from_dict(
+                {
+                    "version": "1",
+                    "operations": [
+                        {
+                            "op": "insert_after",
+                            "target_id": 5,
+                            "target_kind": "statement",
+                            "position": -1,
+                            "fragment": "(ret @9 (const @10 i64 1))",
+                        }
+                    ],
+                }
+            )
+        self.assertEqual(negative_ctx.exception.code, "PATCH_SCHEMA_ERROR")
+
     def test_delete_statement(self) -> None:
         program = self._base_program()
         doc = patch.patch_document_from_dict(

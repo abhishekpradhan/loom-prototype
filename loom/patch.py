@@ -192,6 +192,15 @@ def _operation_from_dict(raw: Any, idx: int) -> PatchOperation:
     if target_kind == "expression" and op != "replace":
         raise PatchError("Expression targets only support 'replace'", code=PATCH_SCHEMA_ERROR)
 
+    if target_kind == "expression" and position is not None:
+        raise PatchError("Expression operations do not support 'position'", code=PATCH_SCHEMA_ERROR)
+
+    if op in {"replace", "delete"} and position is not None:
+        raise PatchError(f"Operation '{op}' at index {idx} does not accept 'position'", code=PATCH_SCHEMA_ERROR)
+
+    if op in {"insert_before", "insert_after"} and position is not None and position < 0:
+        raise PatchError(f"Operation '{op}' at index {idx} requires non-negative 'position'", code=PATCH_SCHEMA_ERROR)
+
     if target_kind == "statement" and op == "replace" and not isinstance(fragment, str):
         raise PatchError("Statement replace operation requires statement fragment", code=PATCH_SCHEMA_ERROR)
 
@@ -281,31 +290,33 @@ def _apply_statement_operation(program: ast.Program, op: PatchOperation) -> ast.
 
 
 def _apply_stmt_op_block(block: ast.Block, op: PatchOperation, replacement_stmt: Optional[ast.Stmt]) -> Tuple[ast.Block, bool]:
+    target_index = next((idx for idx, stmt in enumerate(block.statements) if stmt.id == op.target_id), None)
+    if target_index is not None:
+        new_statements = list(block.statements)
+        if op.op == "replace":
+            new_statements[target_index] = replacement_stmt
+        elif op.op == "delete":
+            del new_statements[target_index]
+        elif op.op == "insert_before":
+            offset = op.position or 0
+            insert_index = max(0, target_index - offset)
+            new_statements.insert(insert_index, replacement_stmt)
+        elif op.op == "insert_after":
+            offset = op.position or 0
+            insert_index = min(len(new_statements), target_index + 1 + offset)
+            new_statements.insert(insert_index, replacement_stmt)
+        else:
+            raise PatchError(
+                f"Unsupported statement op '{op.op}'",
+                code=PATCH_SCHEMA_ERROR,
+                node_id=op.target_id,
+                node_kind="statement",
+            )
+        return ast.Block(id=block.id, statements=new_statements), True
+
     applied = False
     new_statements: List[ast.Stmt] = []
-
     for stmt in block.statements:
-        if stmt.id == op.target_id:
-            applied = True
-            if op.op == "replace":
-                new_statements.append(replacement_stmt)
-            elif op.op == "delete":
-                pass
-            elif op.op == "insert_before":
-                new_statements.append(replacement_stmt)
-                new_statements.append(stmt)
-            elif op.op == "insert_after":
-                new_statements.append(stmt)
-                new_statements.append(replacement_stmt)
-            else:
-                raise PatchError(
-                    f"Unsupported statement op '{op.op}'",
-                    code=PATCH_SCHEMA_ERROR,
-                    node_id=op.target_id,
-                    node_kind="statement",
-                )
-            continue
-
         rewritten_stmt, child_applied = _apply_stmt_op_stmt(stmt, op, replacement_stmt)
         applied = applied or child_applied
         new_statements.append(rewritten_stmt)

@@ -1,5 +1,13 @@
 # Changelog
 
+## Unreleased
+
+### Added
+- Positional statement insertion semantics for patch operations:
+  - `position` now offsets `insert_before` / `insert_after` within the containing block.
+  - schema validation now rejects invalid `position` usage for non-insert operations and expressions.
+- Patch tests covering positional insertion behavior and `position` validation rules.
+
 ## 0.3.0 - 2026-03-03
 
 ### Added

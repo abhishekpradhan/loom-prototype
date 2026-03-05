@@ -33,7 +33,7 @@ The canonical API is:
 - `fragment`:
   - required for `replace`, `insert_before`, `insert_after`
   - forbidden for `delete`
-- `position` (optional): reserved integer field for future positional semantics
+- `position` (optional): non-negative integer used by `insert_before`/`insert_after` to offset insertion location within the containing block
 - `expected_hash` (optional): optimistic concurrency check against current target hash
 
 ## Semantics
@@ -65,6 +65,14 @@ Each `PatchIssue` includes:
 - `insert_before` / `insert_after`:
   - statement targets only
   - inserts statement fragment around target statement
+  - `position` is optional and defaults to `0`
+  - `insert_before`: inserts `position` statements before the target (clamped at block start)
+  - `insert_after`: inserts `position` statements after the target (clamped at block end)
+
+`position` constraints:
+- accepted only for `insert_before` and `insert_after`
+- must be a non-negative integer when provided
+- rejected for `replace`, `delete`, and expression operations
 
 ## Safety and Validation
 Before applying an operation:
