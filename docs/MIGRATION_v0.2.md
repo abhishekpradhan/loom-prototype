@@ -1,9 +1,9 @@
-# Migration Guide: v0.1 -> v0.2
+# Historical Notes: v0.1 -> v0.2
 
-This guide is historical reference only. Loom does not provide runtime
-compatibility adapters for removed legacy APIs.
+This document is archived reference only.
+Loom currently has no formal migration policy while pre-1.0.
 
-## v0.3.1 policy note
+## v0.4.0 policy note
 - No compatibility mode exists for removed CLI surfaces.
 - `loom` is the only supported CLI invocation path.
 - `--human` output mode is removed.

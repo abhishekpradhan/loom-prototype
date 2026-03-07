@@ -1,4 +1,4 @@
-# Loom Patch Spec (v0.3.1)
+# Loom Patch Spec (v0.4.0)
 
 ## Overview
 Patching is document-based and JSON-native.
@@ -11,6 +11,7 @@ The canonical API is:
 ```json
 {
   "version": "1",
+  "mode": "partial | atomic",
   "operations": [
     {
       "op": "replace | delete | insert_before | insert_after",
@@ -27,6 +28,9 @@ The canonical API is:
 ### Fields
 - `version` (required): must be `"1"`
 - `operations` (required): ordered list of operations
+- `mode` (optional): patch application mode:
+  - `"partial"` (default): apply independent operations and keep successful ones even if others fail
+  - `"atomic"`: all-or-nothing; any operation failure rolls back entire patch
 - `op` (required): operation type
 - `target_id` (required): target node ID
 - `target_kind` (required): `statement` or `expression`
@@ -38,15 +42,24 @@ The canonical API is:
 
 ## Semantics
 Operations are applied in-order.
-Each operation is isolated and yields either:
-- applied (mutates working program), or
-- skipped with a structured error in `PatchResult.errors`.
+Mode-dependent behavior:
+- `partial`: each operation is isolated and yields either:
+  - applied (mutates working program), or
+  - skipped with a structured error in `PatchResult.errors`.
+- `atomic`: operations are attempted in order, but commit happens only if all succeed.
+  - on first failure, patch processing aborts
+  - returned program is unchanged from input
+  - `applied_ops = 0`
+  - `skipped_ops = len(operations)`
+  - `errors` contains only the failing operation diagnostic
 
 `PatchResult` contains:
 - `program`: final program after all successful operations
 - `applied_ops`: number of successful operations
 - `skipped_ops`: number of failed/skipped operations
-- `errors`: per-operation diagnostics with stable error `code`
+- `errors`: per-operation diagnostics with error `code`
+- `apply_mode`: `partial` or `atomic`
+- `committed`: whether patch effects were committed to returned program
 
 Each `PatchIssue` includes:
 - `index`
@@ -85,10 +98,15 @@ Any failure is reported and the operation is skipped.
 
 No legacy patch format is supported in v0.2+.
 
+## Pre-1.0 evolution policy
+- Loom is pre-1.0 and patch schema details may evolve between minor versions.
+- Changes are tracked in `CHANGELOG.md`.
+
 ## CLI Usage
 Apply a patch document:
 ```sh
 loom patch examples/multi_functions.loom \
   --patch examples/patches/replace_add_rhs.json \
+  --atomic \
   --out /tmp/patched.loom
 ```

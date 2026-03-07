@@ -1,11 +1,11 @@
-# Loom Release Checklist (v0.3.1)
+# Loom Release Checklist (v0.4.0)
 
 This checklist is the canonical release path for Loom.
 
 ## Preconditions
 - Python 3.13 is installed.
 - Working tree is clean and version fields are updated.
-- Tag format is `v<version>` (for example: `v0.3.1`).
+- Tag format is `v<version>` (for example: `v0.4.0`).
 
 ## 1) Clean install and quality gates
 ```sh
@@ -40,8 +40,8 @@ This validates that a fresh virtual environment can install the wheel and execut
 
 ## 4) Tag and push
 ```sh
-git tag v0.3.1
-git push origin v0.3.1
+git tag v0.4.0
+git push origin v0.4.0
 ```
 
 Pushing the tag triggers `.github/workflows/release.yml`, which:

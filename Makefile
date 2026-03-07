@@ -26,6 +26,8 @@ lint:
 coverage:
 	$(PYTHON) -m coverage run -m unittest discover -v -s loom/tests -p 'test_*.py'
 	$(PYTHON) -m coverage report
+	$(PYTHON) -m coverage report --include='loom/patch.py' --fail-under=90
+	$(PYTHON) -m coverage report --include='loom/cli.py' --fail-under=92
 
 check: lint coverage test
 
@@ -40,6 +42,9 @@ smoke:
 	$(LOOM) validate examples/multi_functions.loom --patch examples/patches/replace_add_rhs.json --typecheck
 	$(LOOM) patch examples/multi_functions.loom --patch examples/patches/replace_add_rhs.json --out /tmp/patched.loom
 	$(LOOM) run /tmp/patched.loom --fn add --args 2 3
+	$(LOOM) validate examples/multi_functions.loom --patch examples/patches/atomic_replace_add_rhs.json --typecheck
+	$(LOOM) patch examples/multi_functions.loom --patch examples/patches/atomic_replace_add_rhs.json --out /tmp/patched-atomic.loom
+	$(LOOM) run /tmp/patched-atomic.loom --fn add --args 2 3
 
 release-smoke: dist
 	rm -rf $(RELEASE_VENV)
@@ -52,3 +57,6 @@ release-smoke: dist
 	$(RELEASE_VENV)/bin/loom validate examples/multi_functions.loom --patch examples/patches/replace_add_rhs.json --typecheck
 	$(RELEASE_VENV)/bin/loom patch examples/multi_functions.loom --patch examples/patches/replace_add_rhs.json --out /tmp/patched-release.loom
 	$(RELEASE_VENV)/bin/loom run /tmp/patched-release.loom --fn add --args 2 3
+	$(RELEASE_VENV)/bin/loom validate examples/multi_functions.loom --patch examples/patches/atomic_replace_add_rhs.json --typecheck
+	$(RELEASE_VENV)/bin/loom patch examples/multi_functions.loom --patch examples/patches/atomic_replace_add_rhs.json --out /tmp/patched-release-atomic.loom
+	$(RELEASE_VENV)/bin/loom run /tmp/patched-release-atomic.loom --fn add --args 2 3

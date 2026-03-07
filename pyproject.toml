@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "loom-prototype"
-version = "0.3.1"
+version = "0.4.0"
 description = "Loom: an AST-first, strongly typed language prototype for LLM-oriented codegen and patching"
 readme = "README.md"
 requires-python = ">=3.13,<3.14"

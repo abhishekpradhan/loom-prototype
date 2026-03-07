@@ -1,4 +1,4 @@
-"""Loom language prototype package (v0.3)."""
+"""Loom language prototype package."""
 
 from . import ast, codegen, patch, sexpr, type_checker
 

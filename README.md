@@ -1,4 +1,4 @@
-# Loom Prototype (v0.3.1)
+# Loom Prototype (v0.4.0)
 
 Loom is a small language prototype optimized for LLM automation.
 It is intentionally AST-first and ID-centric:
@@ -15,7 +15,7 @@ It is intentionally AST-first and ID-centric:
 ## Canonical CLI policy
 - Supported invocation path: `loom`
 - JSON output is the only CLI output mode
-- `python -m loom.cli` is internal/non-contractual and not part of the public interface
+- `python -m loom.cli` is internal and not part of the public interface
 
 ## What is in this repo
 - `loom/sexpr.py`: S-expression parser/printer
@@ -53,7 +53,7 @@ Targets:
 - `make smoke`: canonical CLI smoke commands using `loom`
 - `make release-smoke`: install built wheel in fresh venv and run smoke checks
 
-## Stable CLI JSON contract
+## CLI JSON contract (current)
 All commands return:
 ```json
 {
@@ -89,8 +89,8 @@ Failure shape:
 loom check examples/multi_functions.loom
 loom run examples/multi_functions.loom --fn add --args 10 32
 loom compile examples/multi_functions.loom --emit llvm-ir
-loom validate examples/multi_functions.loom --patch examples/patches/replace_add_rhs.json --typecheck
-loom patch examples/multi_functions.loom --patch examples/patches/replace_add_rhs.json --out /tmp/patched.loom
+loom validate examples/multi_functions.loom --patch examples/patches/replace_add_rhs.json --atomic --typecheck
+loom patch examples/multi_functions.loom --patch examples/patches/replace_add_rhs.json --atomic --out /tmp/patched.loom
 loom run /tmp/patched.loom --fn add --args 2 3
 ```
 
@@ -112,14 +112,16 @@ funcs = codegen.compile_program(program)
 print(funcs["add"](10, 32))
 ```
 
-## Contract stability
-- CLI JSON envelope (`schema_version: "1"`) and error code taxonomy are semver-stable.
-- Breaking changes to JSON shape or error semantics require a major version bump.
+## Pre-1.0 Policy
+- Loom is pre-1.0 and may evolve quickly.
+- CLI and patch schema changes are allowed between minor versions.
+- Behavior changes are documented in `CHANGELOG.md`.
 
 ## Docs
 - Language spec: `docs/LANGUAGE_SPEC.md`
 - Patch spec: `docs/PATCH_SPEC.md`
 - CLI spec: `docs/CLI_SPEC.md`
-- Migration guide: `docs/MIGRATION_v0.2.md`
+- Integration guide: `docs/INTEGRATION_GUIDE.md`
+- Historical notes: `docs/MIGRATION_v0.2.md`
 - Release checklist: `docs/RELEASE.md`
 - Changelog: `CHANGELOG.md`

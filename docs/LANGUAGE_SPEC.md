@@ -1,4 +1,4 @@
-# Loom Language Spec (v0.3.1)
+# Loom Language Spec (v0.4.0)
 
 ## Design
 Loom is an AST-first language for machine generation and deterministic patching.
