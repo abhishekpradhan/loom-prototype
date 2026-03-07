@@ -30,7 +30,7 @@ All command responses:
 ```json
 {
   "ok": true,
-  "command": "check|run|compile|patch|validate",
+  "command": "check|run|compile|patch|validate|cli",
   "schema_version": "1",
   "data": {},
   "errors": []
@@ -38,6 +38,7 @@ All command responses:
 ```
 
 `schema_version` is currently fixed at `"1"`.
+`command` is `"cli"` for pre-dispatch parser/usage failures (for example unknown subcommands or invalid global flags).
 
 Patch/validate data fields:
 - `apply_mode`: `"partial"` or `"atomic"`

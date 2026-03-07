@@ -491,6 +491,7 @@ class CLITests(unittest.TestCase):
         self.assertEqual(code, 1)
         payload = self._json_out(out)
         self.assertFalse(payload["ok"])
+        self.assertEqual(payload["command"], "cli")
         self.assertEqual(payload["errors"][0]["code"], "CLI_USAGE_ERROR")
 
     def test_io_and_internal_error_mappings(self) -> None:

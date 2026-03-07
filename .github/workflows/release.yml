@@ -25,13 +25,10 @@ jobs:
           python -m pip install --upgrade pip
           python -m pip install ".[dev]"
 
-      - name: Run quality and smoke gates
+      - name: Run quality and release-smoke gates
         run: |
           make check
-          make smoke
-
-      - name: Build release artifacts
-        run: make dist
+          make release-smoke
 
       - name: Publish GitHub release
         uses: softprops/action-gh-release@v2

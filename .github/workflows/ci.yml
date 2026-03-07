@@ -100,3 +100,6 @@ jobs:
           .venv-dist-smoke/bin/loom validate examples/multi_functions.loom --patch examples/patches/replace_add_rhs.json --typecheck
           .venv-dist-smoke/bin/loom patch examples/multi_functions.loom --patch examples/patches/replace_add_rhs.json --out /tmp/patched-ci.loom
           .venv-dist-smoke/bin/loom run /tmp/patched-ci.loom --fn add --args 2 3
+          .venv-dist-smoke/bin/loom validate examples/multi_functions.loom --patch examples/patches/atomic_replace_add_rhs.json --typecheck
+          .venv-dist-smoke/bin/loom patch examples/multi_functions.loom --patch examples/patches/atomic_replace_add_rhs.json --out /tmp/patched-ci-atomic.loom
+          .venv-dist-smoke/bin/loom run /tmp/patched-ci-atomic.loom --fn add --args 2 3

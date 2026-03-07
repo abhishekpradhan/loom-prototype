@@ -54,16 +54,18 @@ Targets:
 - `make release-smoke`: install built wheel in fresh venv and run smoke checks
 
 ## CLI JSON contract (current)
-All commands return:
+All responses return:
 ```json
 {
   "ok": true,
-  "command": "check|run|compile|patch|validate",
+  "command": "check|run|compile|patch|validate|cli",
   "schema_version": "1",
   "data": {},
   "errors": []
 }
 ```
+
+`command` is `"cli"` for pre-dispatch parser/usage failures (for example unknown subcommands or invalid global flags).
 
 Failure shape:
 ```json
