@@ -1,4 +1,4 @@
-# Loom Prototype (v0.3.0)
+# Loom Prototype (v0.3.1)
 
 Loom is a small language prototype optimized for LLM automation.
 It is intentionally AST-first and ID-centric:
@@ -7,6 +7,7 @@ It is intentionally AST-first and ID-centric:
 - strict explicit typing (`i64`, `i1`)
 - structured JSON patching by node ID
 - machine-readable CLI output
+- non-empty program form (single function or non-empty function list)
 
 ## Python version policy
 - Supported runtime: **Python 3.13**

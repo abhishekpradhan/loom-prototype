@@ -88,6 +88,36 @@ class CodeGenTests(unittest.TestCase):
         ir = codegen.generate_llvm_ir(program)
         self.assertIn('define i64 @"add"', ir)
 
+    def test_builtin_wrong_arity_raises_codegen_error_for_binary_builtin(self) -> None:
+        src = """
+        (fn @1 bad ((@2 a i64)) i64
+          (block @3
+            (ret @4 (add_i64 @5 (var @6 a i64)))
+          )
+        )
+        """
+        program = ast.parse_program(sexpr.parse_sexpr(src))
+        with self.assertRaises(codegen.CodeGenError) as ctx:
+            codegen.compile_program(program)
+        self.assertIn("expects 2 arguments, got 1", str(ctx.exception))
+        self.assertEqual(ctx.exception.node_kind, "call")
+        self.assertEqual(ctx.exception.node_id, 5)
+
+    def test_builtin_wrong_arity_raises_codegen_error_for_print(self) -> None:
+        src = """
+        (fn @1 bad ((@2 a i64) (@3 b i64)) i64
+          (block @4
+            (ret @5 (print_i64 @6 (var @7 a i64) (var @8 b i64)))
+          )
+        )
+        """
+        program = ast.parse_program(sexpr.parse_sexpr(src))
+        with self.assertRaises(codegen.CodeGenError) as ctx:
+            codegen.compile_program(program)
+        self.assertIn("expects 1 arguments, got 2", str(ctx.exception))
+        self.assertEqual(ctx.exception.node_kind, "call")
+        self.assertEqual(ctx.exception.node_id, 6)
+
 
 if __name__ == "__main__":
     unittest.main()

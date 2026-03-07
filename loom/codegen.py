@@ -309,6 +309,23 @@ class Compiler:
             raise CodeGenError(f"Unsupported constant type '{expr.type}'", node_id=expr.id, node_kind="const")
 
         if isinstance(expr, Call):
+            builtin_arity = {
+                "add_i64": 2,
+                "sub_i64": 2,
+                "mul_i64": 2,
+                "div_i64": 2,
+                "lt_i64": 2,
+                "gt_i64": 2,
+                "print_i64": 1,
+            }
+            expected_arity = builtin_arity.get(expr.func_name)
+            if expected_arity is not None and len(expr.args) != expected_arity:
+                raise CodeGenError(
+                    f"Builtin '{expr.func_name}' expects {expected_arity} arguments, got {len(expr.args)}",
+                    node_id=expr.id,
+                    node_kind="call",
+                )
+
             arg_vals = [self._compile_expr(arg, builder, env, llvm_fn, func_map) for arg in expr.args]
 
             if expr.func_name == "add_i64":

@@ -1,12 +1,20 @@
 # Changelog
 
-## Unreleased
+## 0.3.1 - 2026-03-06
 
 ### Added
 - Positional statement insertion semantics for patch operations:
   - `position` now offsets `insert_before` / `insert_after` within the containing block.
   - schema validation now rejects invalid `position` usage for non-insert operations and expressions.
 - Patch tests covering positional insertion behavior and `position` validation rules.
+- Parser rejection for empty program inputs (`()`).
+- Builtin arity validation in codegen for:
+  - `add_i64`, `sub_i64`, `mul_i64`, `div_i64`, `lt_i64`, `gt_i64` (must be 2 args)
+  - `print_i64` (must be 1 arg)
+
+### Changed
+- Malformed builtin calls that reach codegen now produce structured `CodeGenError` diagnostics instead of raw index errors.
+- Project version bumped to `0.3.1`.
 
 ## 0.3.0 - 2026-03-03
 

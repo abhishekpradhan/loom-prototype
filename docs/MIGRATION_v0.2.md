@@ -3,7 +3,7 @@
 This guide is historical reference only. Loom does not provide runtime
 compatibility adapters for removed legacy APIs.
 
-## v0.3.0 policy note
+## v0.3.1 policy note
 - No compatibility mode exists for removed CLI surfaces.
 - `loom` is the only supported CLI invocation path.
 - `--human` output mode is removed.

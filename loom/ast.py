@@ -181,6 +181,7 @@ def parse_program(sexpr: SExpr) -> Program:
     if isinstance(sexpr, list) and sexpr and sexpr[0] == "fn":
         forms = [sexpr]
     elif isinstance(sexpr, list):
+        _expect(len(sexpr) > 0, "Program must contain at least one function", node_kind="program")
         forms = sexpr
     else:
         raise ParseError("Program must be a list or a single function form", node_kind="program")

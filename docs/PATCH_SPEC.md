@@ -1,4 +1,4 @@
-# Loom Patch Spec (v0.3.0)
+# Loom Patch Spec (v0.3.1)
 
 ## Overview
 Patching is document-based and JSON-native.

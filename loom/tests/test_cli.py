@@ -4,6 +4,7 @@ import tempfile
 import unittest
 from contextlib import redirect_stderr, redirect_stdout
 from pathlib import Path
+from unittest import mock
 
 from loom import cli
 
@@ -178,6 +179,64 @@ class CLITests(unittest.TestCase):
             self.assertFalse(payload["ok"])
             self.assertEqual(payload["command"], "validate")
             self.assertEqual(payload["errors"][0]["code"], "TYPECHECK_ERROR")
+
+    def test_check_rejects_empty_program(self) -> None:
+        with tempfile.TemporaryDirectory() as tmpdir:
+            source = Path(tmpdir) / "empty.loom"
+            source.write_text("()\n", encoding="utf-8")
+
+            code, out, _ = self._run_cli("check", str(source))
+            self.assertEqual(code, 1)
+            payload = self._json_out(out)
+            self.assertFalse(payload["ok"])
+            self.assertEqual(payload["command"], "check")
+            self.assertEqual(payload["errors"][0]["code"], "PARSE_ERROR")
+
+    def test_compile_reports_codegen_error_for_builtin_wrong_arity_when_codegen_reached(self) -> None:
+        with tempfile.TemporaryDirectory() as tmpdir:
+            source = Path(tmpdir) / "bad.loom"
+            source.write_text(
+                """
+(fn @1 bad ((@2 a i64)) i64
+  (block @3
+    (ret @4 (add_i64 @5 (var @6 a i64)))
+  )
+)
+""".strip()
+                + "\n",
+                encoding="utf-8",
+            )
+            with mock.patch("loom.cli.type_checker.check_program", return_value=None):
+                code, out, _ = self._run_cli("compile", str(source), "--emit", "llvm-ir")
+
+            self.assertEqual(code, 1)
+            payload = self._json_out(out)
+            self.assertFalse(payload["ok"])
+            self.assertEqual(payload["command"], "compile")
+            self.assertEqual(payload["errors"][0]["code"], "CODEGEN_ERROR")
+
+    def test_run_reports_codegen_error_for_builtin_wrong_arity_when_codegen_reached(self) -> None:
+        with tempfile.TemporaryDirectory() as tmpdir:
+            source = Path(tmpdir) / "bad.loom"
+            source.write_text(
+                """
+(fn @1 bad ((@2 a i64)) i64
+  (block @3
+    (ret @4 (print_i64 @5 (var @6 a i64) (const @7 i64 0)))
+  )
+)
+""".strip()
+                + "\n",
+                encoding="utf-8",
+            )
+            with mock.patch("loom.cli.type_checker.check_program", return_value=None):
+                code, out, _ = self._run_cli("run", str(source), "--fn", "bad", "--args", "1")
+
+            self.assertEqual(code, 1)
+            payload = self._json_out(out)
+            self.assertFalse(payload["ok"])
+            self.assertEqual(payload["command"], "run")
+            self.assertEqual(payload["errors"][0]["code"], "CODEGEN_ERROR")
 
     def test_invalid_patch_schema_error_code(self) -> None:
         with tempfile.TemporaryDirectory() as tmpdir:

@@ -54,6 +54,11 @@ class ParserTests(unittest.TestCase):
         with self.assertRaises(ast.ParseError):
             ast.parse_program(sexpr.parse_sexpr(source))
 
+    def test_rejects_empty_program(self) -> None:
+        with self.assertRaises(ast.ParseError) as ctx:
+            ast.parse_program(sexpr.parse_sexpr("()"))
+        self.assertEqual(ctx.exception.node_kind, "program")
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -1,4 +1,4 @@
-# Loom Language Spec (v0.3.0)
+# Loom Language Spec (v0.3.1)
 
 ## Design
 Loom is an AST-first language for machine generation and deterministic patching.
@@ -13,7 +13,7 @@ Only these two types are valid.
 ## Top-Level Form
 A program is either:
 - a single function form, or
-- a list of function forms.
+- a non-empty list of function forms.
 
 Function form:
 ```lisp

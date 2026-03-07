@@ -1,4 +1,4 @@
-# Loom CLI Spec (v0.3.0)
+# Loom CLI Spec (v0.3.1)
 
 ## Scope
 This document defines the stable machine-facing contract for `loom` CLI output.
