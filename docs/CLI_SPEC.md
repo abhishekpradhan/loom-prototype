@@ -1,11 +1,11 @@
-# Loom CLI Spec (v0.3.1)
+# Loom CLI Spec (v0.4.0)
 
 ## Scope
-This document defines the stable machine-facing contract for `loom` CLI output.
+This document defines the current machine-facing contract for `loom` CLI output.
 
 ## Invocation policy
 - Supported public entrypoint: `loom`
-- `python -m loom.cli` is internal/non-contractual and may change without notice.
+- `python -m loom.cli` is internal and may change without notice.
 
 ## Output policy
 - JSON is the only supported output mode.
@@ -18,7 +18,13 @@ This document defines the stable machine-facing contract for `loom` CLI output.
 - `patch`
 - `validate`
 
-## JSON envelope (stable)
+Atomic mode options:
+- `patch --atomic`
+- `validate --atomic`
+
+`--atomic` forces all-or-nothing patch semantics and overrides patch document `mode`.
+
+## JSON envelope (current)
 All command responses:
 
 ```json
@@ -32,6 +38,10 @@ All command responses:
 ```
 
 `schema_version` is currently fixed at `"1"`.
+
+Patch/validate data fields:
+- `apply_mode`: `"partial"` or `"atomic"`
+- `committed`: `true|false`
 
 ## Error object
 ```json
@@ -82,7 +92,6 @@ JSON output is deterministic for the same input and runtime:
 - patch errors sorted deterministically
 - `compile --emit llvm-ir` output normalized to remove host-specific target lines
 
-## Semver stability policy
-- JSON envelope fields and error-code meanings are semver-stable.
-- Breaking changes require a major version bump.
-- Additive non-breaking fields may appear in minor versions.
+## Pre-1.0 evolution policy
+- Loom is pre-1.0 and interfaces can change between minor versions.
+- Breaking and behavioral changes are tracked in `CHANGELOG.md`.

@@ -60,6 +60,7 @@ class CLIExecutionError(Exception):
         node_kind: Optional[str] = None,
         op_index: Optional[int] = None,
         issues: Optional[List[CLIIssue]] = None,
+        data: Optional[Dict[str, Any]] = None,
     ) -> None:
         super().__init__(message)
         self.code = code
@@ -69,6 +70,7 @@ class CLIExecutionError(Exception):
         self.node_kind = node_kind
         self.op_index = op_index
         self.issues = issues or []
+        self.data = data or {}
 
 
 class LoomArgumentParser(argparse.ArgumentParser):
@@ -203,29 +205,38 @@ def _patch_issues_from_result(result: patch.PatchResult) -> List[CLIIssue]:
 def _cmd_patch(args: argparse.Namespace) -> CommandResult:
     program = _load_program(Path(args.file))
     patch_doc = patch.patch_document_from_json(Path(args.patch).read_text(encoding="utf-8"))
+    apply_mode = "atomic" if args.atomic else patch_doc.mode
 
-    result = patch.apply_patch_document(program, patch_doc)
+    result = patch.apply_patch_document(program, patch_doc, mode=apply_mode)
     if result.errors:
         raise CLIExecutionError(
             code=PATCH_APPLY_FAILED,
             message="Patch application failed",
             exit_code=1,
             issues=_patch_issues_from_result(result),
+            data={"apply_mode": result.apply_mode, "committed": result.committed},
         )
 
     Path(args.out).write_text(sexpr.sexpr_to_string(ast.ast_to_sexpr(result.program)) + "\n", encoding="utf-8")
 
     return CommandResult(
         command="patch",
-        data={"applied_ops": result.applied_ops, "skipped_ops": result.skipped_ops, "output_path": str(args.out)},
+        data={
+            "applied_ops": result.applied_ops,
+            "skipped_ops": result.skipped_ops,
+            "output_path": str(args.out),
+            "apply_mode": result.apply_mode,
+            "committed": result.committed,
+        },
     )
 
 
 def _cmd_validate(args: argparse.Namespace) -> CommandResult:
     program = _load_program(Path(args.file))
     patch_doc = patch.patch_document_from_json(Path(args.patch).read_text(encoding="utf-8"))
+    apply_mode = "atomic" if args.atomic else patch_doc.mode
 
-    result = patch.apply_patch_document(program, patch_doc)
+    result = patch.apply_patch_document(program, patch_doc, mode=apply_mode)
 
     typecheck_ok: Optional[bool] = None
     if args.typecheck and not result.errors:
@@ -238,6 +249,7 @@ def _cmd_validate(args: argparse.Namespace) -> CommandResult:
             message="Patch validation failed",
             exit_code=1,
             issues=_patch_issues_from_result(result),
+            data={"apply_mode": result.apply_mode, "committed": result.committed},
         )
 
     return CommandResult(
@@ -247,6 +259,8 @@ def _cmd_validate(args: argparse.Namespace) -> CommandResult:
             "skipped_ops": result.skipped_ops,
             "typecheck_requested": bool(args.typecheck),
             "typecheck_ok": typecheck_ok,
+            "apply_mode": result.apply_mode,
+            "committed": result.committed,
         },
     )
 
@@ -275,12 +289,14 @@ def build_parser() -> argparse.ArgumentParser:
     patch_parser.add_argument("file", help="Path to .loom source")
     patch_parser.add_argument("--patch", required=True, help="Path to JSON patch document")
     patch_parser.add_argument("--out", required=True, help="Output path for patched source")
+    patch_parser.add_argument("--atomic", action="store_true", help="Apply patch in atomic all-or-nothing mode")
     patch_parser.set_defaults(func=_cmd_patch)
 
     validate_parser = subparsers.add_parser("validate", help="Validate a patch against source without writing output")
     validate_parser.add_argument("file", help="Path to .loom source")
     validate_parser.add_argument("--patch", required=True, help="Path to JSON patch document")
     validate_parser.add_argument("--typecheck", action="store_true", help="Type-check the patched program if patch validation succeeds")
+    validate_parser.add_argument("--atomic", action="store_true", help="Apply validation in atomic all-or-nothing mode")
     validate_parser.set_defaults(func=_cmd_validate)
 
     return parser
@@ -353,7 +369,7 @@ def main(argv: List[str] | None = None) -> int:
         if "args" in locals() and getattr(args, "command", None):
             command = str(args.command)
 
-        _emit_json(_failure_payload(command, {}, issues))
+        _emit_json(_failure_payload(command, mapped.data, issues))
         return mapped.exit_code
 
 

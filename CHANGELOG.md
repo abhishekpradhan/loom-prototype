@@ -1,5 +1,27 @@
 # Changelog
 
+## 0.4.0 - 2026-03-06
+
+### Added
+- Atomic patch application mode (`mode: "atomic"`) with all-or-nothing semantics.
+- CLI support for atomic mode:
+  - `loom patch --atomic`
+  - `loom validate --atomic`
+- Additive CLI response fields for patch workflows:
+  - `apply_mode`
+  - `committed`
+- Integration guide with three automation workflows:
+  - safe atomic pipeline
+  - expected-hash concurrency safety
+  - stable error-code branching
+- Focused coverage gates in local/CI quality workflow:
+  - `loom/patch.py >= 90%`
+  - `loom/cli.py >= 92%`
+
+### Changed
+- Project version bumped to `0.4.0`.
+- Documentation now explicitly marks Loom as pre-1.0 and fast-evolving.
+
 ## 0.3.1 - 2026-03-06
 
 ### Added

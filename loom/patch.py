@@ -13,6 +13,8 @@ from .sexpr import parse_sexpr, sexpr_to_string
 SUPPORTED_PATCH_VERSION = "1"
 SUPPORTED_OPS = {"replace", "delete", "insert_before", "insert_after"}
 SUPPORTED_TARGET_KINDS = {"statement", "expression"}
+SUPPORTED_PATCH_MODES = {"partial", "atomic"}
+DEFAULT_PATCH_MODE = "partial"
 
 PATCH_SCHEMA_ERROR = "PATCH_SCHEMA_ERROR"
 PATCH_UNSUPPORTED_VERSION = "PATCH_UNSUPPORTED_VERSION"
@@ -61,6 +63,7 @@ class PatchOperation:
 @dataclass(frozen=True)
 class PatchDocument:
     version: str
+    mode: str
     operations: List[PatchOperation]
 
 
@@ -80,6 +83,8 @@ class PatchResult:
     applied_ops: int
     skipped_ops: int
     errors: List[PatchIssue]
+    apply_mode: str
+    committed: bool
 
 
 @dataclass(frozen=True)
@@ -99,6 +104,10 @@ def patch_document_from_dict(raw: dict) -> PatchDocument:
             code=PATCH_UNSUPPORTED_VERSION,
         )
 
+    mode = raw.get("mode", DEFAULT_PATCH_MODE)
+    if not isinstance(mode, str) or mode not in SUPPORTED_PATCH_MODES:
+        raise PatchError(f"Unsupported patch mode '{mode}'", code=PATCH_SCHEMA_ERROR)
+
     raw_ops = raw.get("operations")
     if not isinstance(raw_ops, list):
         raise PatchError("Patch document 'operations' must be a list", code=PATCH_SCHEMA_ERROR)
@@ -107,7 +116,7 @@ def patch_document_from_dict(raw: dict) -> PatchDocument:
     for idx, item in enumerate(raw_ops):
         ops.append(_operation_from_dict(item, idx))
 
-    return PatchDocument(version=version, operations=ops)
+    return PatchDocument(version=version, mode=mode, operations=ops)
 
 
 def patch_document_from_json(raw: str) -> PatchDocument:
@@ -118,13 +127,23 @@ def patch_document_from_json(raw: str) -> PatchDocument:
     return patch_document_from_dict(payload)
 
 
-def apply_patch_document(program: ast.Program, patch_doc: PatchDocument) -> PatchResult:
+def apply_patch_document(program: ast.Program, patch_doc: PatchDocument, *, mode: Optional[str] = None) -> PatchResult:
+    apply_mode = mode or patch_doc.mode
+    if not isinstance(apply_mode, str) or apply_mode not in SUPPORTED_PATCH_MODES:
+        raise PatchError(f"Unsupported patch mode '{apply_mode}'", code=PATCH_SCHEMA_ERROR)
+
+    if apply_mode == "atomic":
+        return _apply_patch_document_atomic(program, patch_doc.operations)
+    return _apply_patch_document_partial(program, patch_doc.operations)
+
+
+def _apply_patch_document_partial(program: ast.Program, operations: List[PatchOperation]) -> PatchResult:
     working_program = list(program)
     applied_ops = 0
     skipped_ops = 0
     errors: List[PatchIssue] = []
 
-    for index, op in enumerate(patch_doc.operations):
+    for index, op in enumerate(operations):
         try:
             working_program = _apply_single_operation(working_program, op)
             applied_ops += 1
@@ -141,7 +160,49 @@ def apply_patch_document(program: ast.Program, patch_doc: PatchDocument) -> Patc
                 )
             )
 
-    return PatchResult(program=working_program, applied_ops=applied_ops, skipped_ops=skipped_ops, errors=errors)
+    return PatchResult(
+        program=working_program,
+        applied_ops=applied_ops,
+        skipped_ops=skipped_ops,
+        errors=errors,
+        apply_mode="partial",
+        committed=True,
+    )
+
+
+def _apply_patch_document_atomic(program: ast.Program, operations: List[PatchOperation]) -> PatchResult:
+    working_program = list(program)
+
+    for index, op in enumerate(operations):
+        try:
+            working_program = _apply_single_operation(working_program, op)
+        except PatchError as exc:
+            return PatchResult(
+                program=list(program),
+                applied_ops=0,
+                skipped_ops=len(operations),
+                errors=[
+                    PatchIssue(
+                        index=index,
+                        op=op.op,
+                        target_id=op.target_id,
+                        target_kind=op.target_kind,
+                        code=exc.code,
+                        message=str(exc),
+                    )
+                ],
+                apply_mode="atomic",
+                committed=False,
+            )
+
+    return PatchResult(
+        program=working_program,
+        applied_ops=len(operations),
+        skipped_ops=0,
+        errors=[],
+        apply_mode="atomic",
+        committed=True,
+    )
 
 
 def _operation_from_dict(raw: Any, idx: int) -> PatchOperation:
